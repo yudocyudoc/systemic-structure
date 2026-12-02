@@ -1,0 +1,48 @@
+name: E5 benchmark repair
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONHASHSEED: '0'
+  HF_HUB_DISABLE_XET: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+jobs:
+  diagnostic:
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [asserted-lexical, asserted-span, factorial, overfit-fixed, overfit-rotating]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install networkx==3.4.2 numpy==2.2.6 scikit-learn==1.6.1
+      - if: matrix.arm == 'asserted-span' || startsWith(matrix.arm, 'overfit-')
+        run: |
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.51.3
+      - run: python experiments/e4/corpus.py
+      - run: python experiments/e4/eval_packet.py
+      - env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          case "$ARM" in
+            asserted-lexical) python experiments/e5_repair/asserted.py --arm lexical ;;
+            asserted-span) python experiments/e5_repair/asserted.py --arm span ;;
+            factorial) python experiments/e5_repair/factorial.py ;;
+            overfit-fixed) python experiments/e5_repair/overfit.py --binding fixed ;;
+            overfit-rotating) python experiments/e5_repair/overfit.py --binding rotating ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e5-repair-${{ matrix.arm }}
+          path: artifacts/e5-repair/
+          if-no-files-found: error
