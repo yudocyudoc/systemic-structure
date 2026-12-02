@@ -28,6 +28,12 @@ jobs:
           name: e4-controlled-corpus
           path: artifacts/e4/
           if-no-files-found: error
+      - run: python experiments/e4/eval_packet.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e4-evaluation-packet
+          path: artifacts/e4-eval/
+          if-no-files-found: error
       - run: python experiments/e4/teacup_audit.py
       - uses: actions/upload-artifact@v4
         with:
