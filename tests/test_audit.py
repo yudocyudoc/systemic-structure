@@ -1,8 +1,14 @@
 import unittest
 import networkx as nx
-from experiments.e1_recite.audit import graph_from,cycle_counts,full_iso_pairs,motif_examples
+from experiments.e1_recite.audit import graph_from,cycle_counts,full_iso_pairs,motif_examples,domain_sets,domain_disjoint
 
 class AuditTests(unittest.TestCase):
+    def test_universal_domain_labels(self):
+        u,r=domain_sets([{"id":1,"domains":["common","a"]},{"id":2,"domains":["common","b"]},{"id":3,"domains":["common"]}])
+        self.assertEqual(u,{"common"})
+        self.assertTrue(domain_disjoint(r[1],r[2]))
+        self.assertFalse(domain_disjoint(r[1],r[3]))
+        self.assertFalse(domain_disjoint({"a"},{"a","b"}))
     def test_cycle_vs_chain(self):
         a=nx.DiGraph([(0,1),(1,2),(2,0)])
         b=nx.DiGraph([(0,1),(1,2)])

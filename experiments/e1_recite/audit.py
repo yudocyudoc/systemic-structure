@@ -83,6 +83,16 @@ def motif_examples(g):
     return result
 
 
+def domain_sets(rows):
+    labels=[set(row["domains"]) for row in rows]
+    universal=set.intersection(*labels) if labels else set()
+    return universal, {row["id"]: set(row["domains"])-universal for row in rows}
+
+
+def domain_disjoint(a,b):
+    return bool(a and b) and not a & b
+
+
 def summarize(xs):
     return {"min":min(xs), "median":statistics.median(xs), "max":max(xs),
             "mean":statistics.mean(xs)}
@@ -140,11 +150,14 @@ def run(path, out, source):
             text_sha256=digest((row["input_text"] or "").encode()),literal_node_mentions=literal,
             node_explicitness_1=labels[1],node_explicitness_2=labels[2],node_explicitness_3=labels[3],
             explicitness_keys_match=set(explicit)==set(g)))
+    universal, residual=domain_sets(rows)
+    def strict_disjoint(a,b):
+        return domain_disjoint(set(meta[a]["domains"]),set(meta[b]["domains"]))
     def disjoint(a,b):
-        return bool(meta[a]["domains"] and meta[b]["domains"]) and not set(meta[a]["domains"]) & set(meta[b]["domains"])
+        return domain_disjoint(residual[a],residual[b])
     def independent(a,b):
         return meta[a]["url"]!=meta[b]["url"] and norm(meta[a]["title"])!=norm(meta[b]["title"])
-    full=[dict(a=a,b=b,disjoint_domains=disjoint(a,b),different_articles=independent(a,b)) for a,b in full_iso_pairs(graphs)]
+    full=[dict(a=a,b=b,disjoint_domains=strict_disjoint(a,b),disjoint_secondary_labels=disjoint(a,b),different_articles=independent(a,b)) for a,b in full_iso_pairs(graphs)]
     # Candidate triplets matched on induced triad edge count, distinct article.
     # The negative motif is different, not a claim of absent causal influence.
     candidates=[]
@@ -157,7 +170,7 @@ def run(path, out, source):
             count=lambda k,t: sum(1 for x,y in graphs[k].subgraph(t).edges if x!=y)
             m=count(a,anchor)
             negative=next(((b,t,ts[0]) for b in graphs if b not in (a,pos) and independent(a,b) and independent(pos,b)
-                and set(meta[a]["domains"]) & set(meta[b]["domains"])
+                and residual[a] & residual[b]
                 for t,ts in sorted(witnesses[b].items()) if t!=typ and count(b,ts[0])==m),None)
             if negative is None:
                 continue
@@ -167,7 +180,7 @@ def run(path, out, source):
                     nodes=list(nodes),edges=sorted((x,y) for x,y in graphs[k].subgraph(nodes).edges if x!=y))
             candidates.append(dict(anchor=witness(a,anchor,typ),positive=witness(pos,witnesses[pos][typ][0],typ),
                 negative=witness(b,triple,t),status="GRAPH_ONLY_UNVERIFIED_TEXT",
-                matching="3 nodes; equal edge count; positive disjoint domains; negative overlapping domain"))
+                matching="3 nodes; equal edge count; positive disjoint non-universal domain labels; negative overlapping non-universal label; not independent domains"))
     out.mkdir(parents=True,exist_ok=True)
     write_csv(out/"graphs.csv",records)
     write_json(out/"full_isomorphism.json",full)
@@ -192,6 +205,9 @@ def run(path, out, source):
         duplicate_groups=duplicate_groups,cycle_length_bound=CYCLE_LENGTH,cycle_cap=CYCLE_CAP,
         cycle_cap_graphs=sum(r["cycle_cap_hit"] for r in records),triad_counts=dict(triads),
         full_iso_pairs=len(full),full_iso_disjoint_domain_pairs=sum(p["disjoint_domains"] and p["different_articles"] for p in full),
+        universal_domain_labels=sorted(universal),no_secondary_label_graphs=sum(not x for x in residual.values()),
+        full_iso_disjoint_secondary_label_pairs=sum(p["disjoint_secondary_labels"] and p["different_articles"] for p in full),
+        connected_triad_graph_prevalence=dict(Counter(t for w in witnesses.values() for t in w)),
         graph_only_triplets=len(candidates),triplet_anchor_graphs=len({c["anchor"]["id"] for c in candidates}),
         text_verified_triplets=0,scope="unsigned annotated directed topology; not empirical causality or text-supported labels")
     write_json(out/"summary.json",summary)
