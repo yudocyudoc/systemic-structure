@@ -16,13 +16,13 @@ FRAMES={
 }
 def clause(frame,x,y,u,v):
     # u, v are changes, not causal signs.
-    n=lambda d:"increase" if d==1 else "decrease"
+    n=lambda d:"rise" if d==1 else "fall"
     w=lambda d:"upward" if d==1 else "downward"
     a=lambda d:"up" if d==1 else "down"
-    if frame=="a_active":return f"An {n(u)} in {x} causes an {n(v)} in {y}."
-    if frame=="a_passive":return f"An {n(v)} in {y} is caused by an {n(u)} in {x}."
-    if frame=="b_active":return f"An {w(u)} change in {x} drives {y} {a(v)}."
-    if frame=="b_passive":return f"{y.capitalize()} is driven {a(v)} by an {w(u)} change in {x}."
+    if frame=="a_active":return f"A {n(u)} in {x} causes a {n(v)} in {y}."
+    if frame=="a_passive":return f"A {n(v)} in {y} is caused by a {n(u)} in {x}."
+    if frame=="b_active":return f"When {x} moves {w(u)}, it drives {y} {a(v)}."
+    if frame=="b_passive":return f"{y.capitalize()} is driven {a(v)} by {x} moving {w(u)}."
     raise ValueError(frame)
 def generate(rows):
     vocab={}
@@ -49,6 +49,13 @@ def generate(rows):
         assert collections.Counter(r["label"] for r in g)==dict.fromkeys(("forward+","forward-","reverse+","reverse-"),2)
         assert len({(r["source_change"],r["target_change"]) for r in g})==4
     return out
+def named_query(r):
+    # Preserve entity names but identify the same queried X/Y spans.
+    t=r["text"]
+    for (a,b),marker in sorted([(r["x"],"X"),(r["y"],"Y")],reverse=True):
+        t=t[:a]+" "+marker+" "+t[a:b]+" "+t[b:]
+    return t
+
 def run():
     rows,_=load();records=generate(rows)
     specs={}
@@ -72,9 +79,9 @@ def run():
         ans=dict(train=len(tr),test=len(te),train_blocks=len({r["block"] for r in tr}),
                  test_blocks=len({r["block"] for r in te}),marked_train_collision=collisions,
                  train_labels=dict(collections.Counter(y)),test_labels=dict(collections.Counter(z)),arms={})
-        for arm in ("raw","marked"):
-            aa=[r["text"] for r in tr] if arm=="raw" else a
-            bb=[r["text"] for r in te] if arm=="raw" else b
+        for arm in ("named_query","marked"):
+            aa=[named_query(r) for r in tr] if arm=="named_query" else a
+            bb=[named_query(r) for r in te] if arm=="named_query" else b
             tf=TfidfVectorizer(tokenizer=words,token_pattern=None,lowercase=False,ngram_range=(1,3))
             X=tf.fit_transform(aa);V=tf.transform(bb)
             m=LogisticRegression(C=10,max_iter=2000,class_weight="balanced",random_state=SEED).fit(X,y)

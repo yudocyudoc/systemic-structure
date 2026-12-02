@@ -1,9 +1,5 @@
 name: E5 benchmark repair
 on:
-  pull_request:
-    paths:
-      - 'experiments/e5_repair/**'
-      - '.github/workflows/e5-repair.yml'
   workflow_dispatch:
 permissions:
   contents: read
