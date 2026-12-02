@@ -1,0 +1,42 @@
+name: E4 controlled corpus
+on:
+  pull_request:
+    paths:
+      - 'experiments/e4/**'
+      - '.github/workflows/e4-corpus.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install networkx==3.4.2
+      - run: python -m unittest discover -s experiments/e4 -v
+      - run: python experiments/e4/corpus.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e4-controlled-corpus
+          path: artifacts/e4/
+          if-no-files-found: error
+      - run: python experiments/e4/eval_packet.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e4-evaluation-packet
+          path: artifacts/e4-eval/
+          if-no-files-found: error
+      - run: python experiments/e4/teacup_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e4-external-audit
+          path: artifacts/e4-external/
+          if-no-files-found: error

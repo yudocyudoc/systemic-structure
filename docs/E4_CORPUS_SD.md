@@ -1,0 +1,23 @@
+# E4 — Corpus SD, first controlled pilot v0.1
+
+## Source inventory (2026-12-02)
+- SDXorg/test-models @ 21aab02739dc5187bc9564e4d3de14e575905d2f: MIT root license, samples vs functionality tests, canonical outputs; teacup.xmile inspected (blob f61ec1e4e3ab8d3b5fad3e9c8c570567cf5659c4), James Houghton, 2015. First exact-byte external audit separately; no imported texts or training. Check model-specific provenance before extending.
+- UB-IAD/sd-ai @ 59937d9fe96f7d0425dd86e2d93ba0194e10a7dd: MIT repository; evals/README.md inspected. Prompt/expectations engine benchmarks. Reserve, do not run paid leaderboard or ingest into training. File-specific rights and benchmark paper identity not yet verified.
+- jgbotello/Simulation-Model-Discovery-M-S @ a98cdf27b977ec07ba29ac86193ff8cf2b5f0930: README reports 40 XMILE, 40 JSON-LD and 40 narrative-enriched representations of the same models. LICENSE fetch 404; no permission inferred, no import. Retrieval relevance is not signed graph equivalence.
+- yudocyudoc/buffalo-01: repo metadata accessible; no files imported or changed; model inventory pending.
+- XMILE standard: https://docs.oasis-open.org/xmile/xmile/v1.0/os/xmile-v1.0-os.html ; format reference, not a corpus.
+- Sterman and classic sources: concept references only; no copyrighted book excerpts or figures incorporated. ReCITE remains external.
+- SD Bot supplementary testbed (bear96/SDBot-DesktopApp) identified as a candidate external benchmark; access, rights and exact counts not audited in this increment.
+
+## Controlled corpus
+Original artificial local causal graphs, not imported quantitative stock-flow models. Exhaustively enumerate weakly connected 3-node directed simple graphs (no self loops, 2 or 3 edges), all +/- assignments; quotient exact signed graph by all permutations. Separate unsigned topology, signed family, domain/lexicon instance and grammatical realization. 4 hypothetical domains, 2 sets of variable names per domain, 3 templates (active, passive with reverse clause order, conditional with source decrease). Same graphs crossed with domains deliberately; arbitrary hypothetical influences are not empirical claims. English only. No LLM used as label oracle. E3 projection validates asserted graph and exact spans, not human linguistic entailment. Grammar manually authored by the coder; independent linguistic review pending.
+
+Controls: flip sign, reverse one unreciprocated edge, omit sentence, negate, uncertain, association, explicit delay. Store parent separately from observed graph. Variants never training; may collide with other base graphs; exact training-text collisions excluded in control-test lists. Noncausal claims and omissions do not establish negative world edges. Triplets match edge count/sign multiset, positive same graph another domain, negative same lexicon different unsigned topology. Not independent triplets; measure partner reuse; no retrieval benchmark yet. Delay template not a measured delay. Inverted edge can preserve abstract topology; anchored correctness separate.
+
+Splits are separate diagnostic regimes: lexical-group, excluded domain, excluded template, joint domain/template, excluded parent topology. Family sharing is intended in domain and template diagnostics, not unseen-family claims. Unseen topology test is for compositional relation/motif/retrieval tasks, not closed-class unseen labels. Template test has no mutation controls with conditional grammar in v0.1. Triplets must be filtered by evaluation regime before use; no cross-split retrieval scores. No independent language validation or natural corpus claims. No model training. Code generates files deterministically, records hashes and counts.
+
+## First formal source audit
+Teacup stock initial value 180; ambient 70; characteristic time 10. Loss=(temperature-ambient)/time; stock derivative is minus loss. Positive temperature -> loss; negative ambient -> loss; characteristic time effect depends on temperature gap, so sign unknown globally. Outflow reduces accumulation. This is a verified equation/sign derivation only, not simulated output or proof that arbitrary XMILE equations can be interpreted. Script downloads one pinned raw file and validates Git blob; if unavailable workflow fails explicitly. No copied external data in training.
+
+## Next decision
+E4.1 is a diagnostic scaffold, not final corpus. Before E5: inspect actual samples and splits, measure lexical/template shortcuts, add independent language judgments and a small quantitative model import set with verified provenance/sign/stock-flow semantics. Avoid increasing sample count via paraphrases alone. No changes to Buffalo.
