@@ -5,6 +5,7 @@ on:
       - 'experiments/e1_recite/**'
       - 'tests/**'
       - 'data/recite_source.json'
+      - 'data/e1_3_article_licenses.json'
       - 'requirements.txt'
       - '.github/workflows/e1-recite.yml'
   workflow_dispatch:
@@ -24,9 +25,16 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python experiments/e1_recite/audit.py --download
+      - run: python experiments/e1_recite/text_audit.py
       - uses: actions/upload-artifact@v4
         with:
           name: e1-recite-audit
           path: artifacts/e1/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-3-text-audit
+          path: artifacts/e1_3/
           if-no-files-found: error
           retention-days: 30
