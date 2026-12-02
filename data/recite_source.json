@@ -1,0 +1,15 @@
+{
+  "dataset": "RyanSaklad/ReCITE",
+  "configuration": "default",
+  "split": "test",
+  "revision": "ab762f03351381f00fa7daea24d4d2db759dbeb7",
+  "file": "test.parquet",
+  "sha256": "72b08e2bb4d1f4b440929468c3b06a387d65cd027d79e4524f790a7b3a4bf147",
+  "bytes": 3496972,
+  "license": "CC-BY-4.0",
+  "paper": "https://doi.org/10.18653/v1/2026.acl-long.1003",
+  "source": "https://huggingface.co/datasets/RyanSaklad/ReCITE",
+  "reported_graphs": 292,
+  "reported_cyclic": 264,
+  "usage": "audit and external evaluation only; no training"
+}
