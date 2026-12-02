@@ -1,0 +1,10 @@
+# E5.1c — frozen LOTO result (first completed diagnostic)
+Code head 8085692363fb0374e7a770df514a7065aaa489bd. Run https://github.com/yudocyudoc/systemic-structure/actions/runs/46972535104, job 143790911237 success. Artifact 15655707851 downloaded and SHA256 independently verified: 445e79969ed98eb520229b0ed9dbe0d90727a85b5208f288948cc1125042fdd5. 
+Each held-out template: train 432 ordered queries (216 unique clauses), test 192 asserted ordered queries (96 unique clauses), 48 shared status queries excluded. All test labels equally supported, paired orientation queries not independent. No status OOD evidence here.
+|Heldout|Span train macro F1|Span test macro F1|Span direction acc|Span sign acc|Marked TFIDF test macro F1|Marked TFIDF direction acc|Position heuristic direction acc|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|active|.961308|.542410|.65625|.46875|.333333|1|1|
+|conditional|.970238|.302817|.916667|.489583|.100000|.5|1|
+|passive|.982143|.122100|.197917|.541667|.333333|1|0|
+Constant negative sign baseline .5 on all three. Marked TFIDF train F1=1 all folds, test sign=.5 all folds. E5.1a conditional result reproduced. Passive direction collapse and strong train/test gap demonstrate the earlier directional success cannot establish grammar-general relation recognition; compatible with positional bias, not proof of unique mechanism. On passive marked TFIDF direction 100% but sign 50%, showing lexical cues can still handle direction in that synthetic fold. Macro-F1 train/test differs in label support (7 vs 4); train asserted accuracy also logged, so no claim of exact same macro task across splits. No segmentation, linking or natural-text claim. 
+Other PR #7 jobs (regularization/count-conditioned probes and nine instrumented adaptation repeats) still in progress at time of documentation; do not treat as completed. Historical PR #6 results separately committed to its branch. No architecture winner, no E4.3, no Buffalo changes.
