@@ -1,0 +1,12 @@
+# M1.1 / M1.2 / M2a projection — aggregate results
+All 83 source files hash verified. 65 nonempty problem fields, 63 distinct casefolded queries; two exact duplicates grouped into multi-positive queries. Other ambiguities may remain. Same-source catalog retrieval, not independent text or heldout mechanism. Gallery 68 conceptual sections.
+|View|Char TFIDF R@5|Frozen MiniLM R@1|Frozen MiniLM R@5|Projection full R@5|Projection mixed R@5|
+|---|---:|---:|---:|---:|---:|
+|Description|.8413|.4444|.7937|.8254|.8095|
+|Names|.6984|.4444|.7778|.7566|.7566|
+|Full|.6667|.4127|.7302|.7407|.7593|
+|RHS|.6190|.2698|.6667|.6402|.6905|
+|Masked|.0923|.0317|.0794|.1825|.5635|
+Random multi-positive R@5 .0757. Masked lexical sensitivity over 3 ID assignments .0923/.0764/.0923. Lexical replacement is not a canonical AST.
+Public-only MiniLM provision run 46999755806, artifact 15669960282 SHA256 3889a15055751597bc839eb78e9b0b8f82cb2132fc8d179a075a208cec23a546 verified locally. No source data sent to CI. MiniLM revision 8b3219a92973c328a8e22fadcfa821b5dc75636a, 22,713,216 parameters, torch2.10.0+cpu transformers4.51.3; normalized mean pooling, 256-token chunks weighted by non-special length, no truncation. Inference 16.83 seconds local. ModernBERT not run.
+Projection: frozen embeddings, identity-initialized shared 384x384 matrix, 60 full-batch epochs AdamW LR .001, temperature .07, identity penalty .01*sum((W-I)^2)/384, seed20261202. 88 direct-parent pairs excluded as negatives, not all possible overlaps. Train on Description vs full or alternating full/masked; Problem solved fields excluded from objective. Train full-view R@1 .8971/.9118; loss 1.83954 to .15975/.22455. Masked test R@1 .0556/.3042. Important: same masked candidate representations are used during training and evaluation; gain can be memorization of catalog. No inference about new identifier assignments, unseen mechanisms or genuine structural abstraction. Full-weight CPU adaptation exceeded runtime after initial epoch; no final evaluation. Private Colab notebook supplied to user with same pinned MiniLM and verified source hashes, 8 epochs, batch8, LR2e-5, two arms full/mixed, seed20261202, float32 GPU, final local-to-Drive weights/results. Notebook not executed in Colab, no GPU timing claimed. No public corpus/checkpoints, no E5/Buffalo modifications. Next evaluate independent remasking and independent domain queries before any stronger claim.
