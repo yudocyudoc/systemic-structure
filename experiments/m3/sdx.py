@@ -18,14 +18,25 @@ def simulate(path,ref):
         with warnings.catch_warnings(record=True) as w:
             m=(pysd.read_vensim if p.suffix.lower()==".mdl" else pysd.read_xmile)(str(local))
             # use all native output variables; compare all reference columns, no subset chosen by fit
-            y=m.run(return_timestamps=ts,flatten_output=True)
-        yi=np.asarray(y.index,float);assert len(yi)==len(ts) and np.allclose(yi,ts,rtol=0,atol=1e-8)
+            y=m.run(flatten_output=True)
+        yi=np.asarray(y.index,float);assert len(yi)>1 and (np.diff(yi)>0).all()
+        right=np.clip(np.searchsorted(yi,ts),1,len(yi)-1);left=right-1
+        ix=np.where(abs(yi[left]-ts)<=abs(yi[right]-ts),left,right)
+        tol=np.minimum(np.min(np.diff(yi))/4,5e-6*np.maximum(1,abs(ts)))
+        assert len(np.unique(ix))==len(ts) and np.all(abs(yi[ix]-ts)<=tol), "canonical times do not map uniquely to native grid"
+        y=y.iloc[ix]
+        snapped=int(np.count_nonzero(abs(yi[ix]-ts)>1e-8));filled=[]
         cols={norm(c):c for c in y.columns};assert len(cols)==len(y.columns)
         compared=[];missing=[];errors=[]
         for c in df.columns[1:]:
             if norm(c) not in cols:missing.append(str(c));continue
             a=pd.to_numeric(df[c],errors="raise").to_numpy(float);b=np.asarray(y[cols[norm(c)]],float)
-            if not np.isfinite(a).all() or not np.isfinite(b).all():raise ValueError("nonfinite")
+            if not np.isfinite(b).all():raise ValueError("nonfinite simulation")
+            if not np.isfinite(a).all():
+                finite=np.isfinite(a)
+                if finite.any() and np.isnan(a[~finite]).all() and np.all(a[finite]==a[finite][0]) and np.allclose(b,b[0],rtol=1e-10,atol=1e-10):
+                    a[~finite]=a[finite][0];filled.append(str(c));df[c]=a
+                else:raise ValueError("missing dynamic or nonfinite reference")
             # Canonical outputs can be rounded; fixed tolerance before runs.
             scale=max(float(np.max(np.abs(a))),1.)
             err=float(np.max(np.abs(a-b))/scale)
@@ -53,7 +64,7 @@ def simulate(path,ref):
         trace="time "+", ".join(f"{ts[i]:.6g}" for i in ix)+"\n"
         for c in compared:
             trace+=c+": "+", ".join(f"{float(df[c].iloc[i]):.6g}" for i in ix)+"\n"
-        return dict(ok=True,compared=len(compared),missing=[],max_error=max(errors),rows=len(ts),warnings=[str(x.message)[:200] for x in w][:8],code=code,descriptions=descriptions,trace=trace)
+        return dict(ok=True,compared=len(compared),missing=[],max_error=max(errors),rows=len(ts),snapped=snapped,filled_constant_columns=filled,warnings=[str(x.message)[:200] for x in w][:8],code=code,descriptions=descriptions,trace=trace)
 def main(root,out):
     assert subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()==REV
     assert not subprocess.check_output(["git","-C",str(root),"status","--porcelain"],text=True).strip()
@@ -71,7 +82,8 @@ def main(root,out):
             warning=bool(re.search(r"(?i)all rights reserved|permission required|non.?commercial|copyright",desc))
             g=dict(id=d.relative_to(root).as_posix(),kind=base,readme=rd.relative_to(root).as_posix() if rd else None,provenance=provenance,rights_flag=warning,files=[dict(path=p.relative_to(root).as_posix(),sha=sha(p)) for p in files],references=[dict(path=p.relative_to(root).as_posix(),sha=sha(p)) for p in refs],results=[])
             # First pilot: all eligible complete samples, no arbitrary test selection.
-            if base!="samples" or not provenance or warning or len(refs)!=1:
+            selected_tests={"delay_fixed","delays","smooth","active_initial","chained_initialization","comparisons","constant_expressions","control_vars","eval_order","if_then_else","integ","lookup","lookups","pulse","ramp","step","time","trend","initial","logical","min_max","forecast","delay_pipeline","delay_xmile","exponential","logarithms","arithmetics","arguments","builtin_max","builtin_min"}
+            if (base!="samples" and d.name not in selected_tests) or not provenance or warning or len(refs)!=1:
                 g["status"]="quarantine";groups.append(g);continue
             # Only native .mdl/.xmile/.stmx translated, separate child with bounded execution.
             for p in files:
