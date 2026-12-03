@@ -1,0 +1,49 @@
+name: M1 public encoder runtime
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/m1-public-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HF_HUB_DISABLE_XET: '1'
+jobs:
+  minilm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download public weights and runtime wheels only
+        run: |
+          python -m pip install huggingface_hub==0.30.2
+          mkdir -p runtime/model runtime/wheels
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          from pathlib import Path
+          import urllib.request
+          snapshot_download("sentence-transformers/all-MiniLM-L6-v2", revision="8b3219a92973c328a8e22fadcfa821b5dc75636a", local_dir="runtime/model", allow_patterns=["config.json","model.safetensors","tokenizer.json","tokenizer_config.json","special_tokens_map.json","vocab.txt","README.md","LICENSE","NOTICE"])
+          p=Path("runtime/model/LICENSE")
+          if not p.exists():
+              urllib.request.urlretrieve("https://www.apache.org/licenses/LICENSE-2.0.txt", p)
+          PY
+          rm -rf runtime/model/.cache
+          python -m pip download --only-binary=:all: --dest runtime/wheels transformers==4.51.3
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          p=Path("runtime")
+          (p/"manifest.json").write_text(json.dumps({str(f.relative_to(p)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(p.rglob("*")) if f.is_file()},indent=2))
+          PY
+          tar -C runtime -czf runtime.tar.gz .
+          split -b 12000000 -d -a 2 runtime.tar.gz part-
+          ls -lh part-*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m1-public-runtime
+          path: part-*
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
